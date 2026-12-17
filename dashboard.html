@@ -1,0 +1,12 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>StockRadar • News desk</title><link rel="stylesheet" href="/style.css">
+<header><div><strong>◉ StockRadar</strong><span id="session"></span><button id="lang">中文</button><button id="edit"></button></div></header>
+<main><small id="clock"></small><h1 id="title"></h1>
+<section id="cards"></section>
+<div id="grid"><article><form id="filter">
+<input name="q" type="search" aria-label="Search"><input name="ticker" aria-label="Ticker" placeholder="NVDA">
+<select name="source" aria-label="Source"></select><select name="min" aria-label="Score"></select><select name="direction" aria-label="Direction"></select><select name="hours" aria-label="History"></select><button>↵</button></form>
+<div id="list"></div><footer><button id="prev">←</button><span id="page"></span><button id="next">→</button></footer></article>
+<aside><h3 id="health"></h3><div id="status"></div><p id="notify"></p><p id="note"></p></aside></div>
+<dialog><form id="editor"><h2></h2><textarea rows="8" aria-label="Ticker list"></textarea><p></p><button type="button" id="cancel"></button> <button id="save"></button></form></dialog>
+</main><script src="/app.js"></script></html>

@@ -1,5 +1,5 @@
 """Network adapters. A row is (symbols, headline, canonical URL, published)."""
-import csv, html, json, os, re, time
+import html, json, os, re, time
 import urllib.request as http
 from urllib.parse import urlencode, urljoin, urlsplit
 from html.parser import HTMLParser
@@ -11,12 +11,12 @@ from pathlib import Path
 POPULAR = set(Path(__file__).with_name("popular.txt").read_text().split())
 INDEXES = {
     "S&P 500": ("https://en.wikipedia.org/wiki/List_of_S%26P_500_companies", 490),
-    "Nasdaq 100": ("https://en.wikipedia.org/wiki/Nasdaq-100", 95),
+    "Nasdaq 100": ("https://en.wikipedia.org/wiki/List_of_NASDAQ-100_companies", 95),
 }
 IR = {
     "NVDA": "https://nvidianews.nvidia.com/releases.xml",
-    "MU": "https://investors.micron.com/rss/news-releases.xml",
-    "MRNA": "https://investors.modernatx.com/rss/news-releases.xml",
+    "MU": "https://investors.micron.com/rss/PressRelease.aspx?LanguageId=1",
+    "MRNA": "https://news.modernatx.com/rss/PressRelease.aspx?LanguageId=1",
     "AMD": "https://ir.amd.com/news-events/press-releases/rss",
 }
 FDA = "https://www.fda.gov/news-events/fda-newsroom/press-announcements"
@@ -152,7 +152,12 @@ class Announcements(HTMLParser):
     def handle_starttag(self, tag, attrs):
         if tag == "a":
             href = urljoin(FDA, dict(attrs).get("href") or "")
-            if href.startswith(FDA + "/") and len(href) > len(FDA) + 5:
+            if (
+                href.startswith(
+                    (FDA + "/", "https://www.fda.gov/news-events/press-announcements/")
+                )
+                and len(href) > len(FDA) + 5
+            ):
                 self.link = href
                 self.title = ""
 
