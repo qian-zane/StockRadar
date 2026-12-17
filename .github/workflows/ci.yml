@@ -38,3 +38,25 @@ jobs:
         with:
           name: dashboard
           path: dashboard.png
+  release:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.repository == 'qian-zane/StockRadar'
+    needs: container
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v7
+        with:
+          name: dashboard
+          path: capture
+      - name: Publish the tested commit as a prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test -s capture/dashboard.png
+          git archive --format=zip --prefix=StockRadar/ HEAD -o StockRadar-4.0.0-rc.1.zip
+          sha256sum StockRadar-4.0.0-rc.1.zip capture/dashboard.png | sed 's|capture/||' > SHA256SUMS
+          gh release create v4.0.0-rc.1 --target "$GITHUB_SHA" --prerelease --title "StockRadar 4.0.0 RC1 · US market news desk" --notes-file RELEASE.md StockRadar-4.0.0-rc.1.zip capture/dashboard.png SHA256SUMS
