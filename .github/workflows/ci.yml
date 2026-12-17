@@ -15,6 +15,27 @@ jobs:
           python-version: ${{ matrix.python }}
       - run: python -m unittest -v
       - run: node --check app.js
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python -m pip install tzdata pyinstaller
+      - run: python -m unittest -v
+      - run: .\Start.cmd check
+        shell: cmd
+      - name: Package Windows x64 with local time zones
+        run: python -m PyInstaller --clean --noconfirm --onefile --name StockRadar --collect-data tzdata --add-data "dashboard.html:." --add-data "style.css:." --add-data "app.js:." --add-data "popular.txt:." windows.py
+      - run: python smoke_windows.py
+      - name: Archive portable edition
+        run: Compress-Archive -Path dist/StockRadar.exe,Configure.cmd,README.md,README.zh-CN.md,LICENSE -DestinationPath StockRadar-Windows-x64.zip
+      - uses: actions/upload-artifact@v6
+        with:
+          name: windows-x64
+          path: StockRadar-Windows-x64.zip
   container:
     runs-on: ubuntu-latest
     needs: test
@@ -40,7 +61,7 @@ jobs:
           path: dashboard.png
   release:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.repository == 'qian-zane/StockRadar'
-    needs: container
+    needs: [container, windows]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -52,11 +73,14 @@ jobs:
         with:
           name: dashboard
           path: capture
+      - uses: actions/download-artifact@v7
+        with:
+          name: windows-x64
       - name: Publish the tested commit as a prerelease
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           test -s capture/dashboard.png
-          git archive --format=zip --prefix=StockRadar/ HEAD -o StockRadar-4.0.0-rc.1.zip
-          sha256sum StockRadar-4.0.0-rc.1.zip capture/dashboard.png | sed 's|capture/||' > SHA256SUMS
-          gh release create v4.0.0-rc.1 --target "$GITHUB_SHA" --prerelease --title "StockRadar 4.0.0 RC1 · US market news desk" --notes-file RELEASE.md StockRadar-4.0.0-rc.1.zip capture/dashboard.png SHA256SUMS
+          git archive --format=zip --prefix=StockRadar/ HEAD -o StockRadar-4.0.0-rc.2.zip
+          sha256sum StockRadar-4.0.0-rc.2.zip StockRadar-Windows-x64.zip capture/dashboard.png | sed 's|capture/||' > SHA256SUMS
+          gh release create v4.0.0-rc.2 --target "$GITHUB_SHA" --prerelease --title "StockRadar 4.0.0 RC2 · US market news desk" --notes-file RELEASE.md StockRadar-4.0.0-rc.2.zip StockRadar-Windows-x64.zip capture/dashboard.png SHA256SUMS
