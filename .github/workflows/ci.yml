@@ -26,7 +26,7 @@ jobs:
           curl -fsS http://127.0.0.1:8765/health
           docker compose exec -T radar python radar.py probe
           docker compose restart
-          curl -fsS --retry 10 --retry-connrefused http://127.0.0.1:8765/api > /dev/null
+          curl -fsS --retry 10 --retry-all-errors http://127.0.0.1:8765/api > /dev/null
       - if: always()
         run: docker compose logs --tail 30
       - name: Capture the running dashboard
@@ -34,7 +34,7 @@ jobs:
           sleep 10
           curl -fsS http://127.0.0.1:8765/api | python3 -c "import json,sys; d=json.load(sys.stdin); print(len(d['watchlist']),d['status']); assert d['events']"
           google-chrome --headless --window-size=1440,1080 --virtual-time-budget=4000 --screenshot=dashboard.png http://127.0.0.1:8765/
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: dashboard
           path: dashboard.png
