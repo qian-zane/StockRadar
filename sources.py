@@ -16,13 +16,12 @@ INDEXES = {
 IR = {
     "NVDA": "https://nvidianews.nvidia.com/releases.xml",
     "MU": "https://investors.micron.com/rss/PressRelease.aspx?LanguageId=1",
-    "MRNA": "https://news.modernatx.com/rss/PressRelease.aspx?LanguageId=1",
     "AMD": "https://ir.amd.com/news-events/press-releases/rss",
 }
 FDA = "https://www.fda.gov/news-events/fda-newsroom/press-announcements"
 MEDIA = "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=100003114"
 SPONSORS = {
-    "MRNA": "Moderna",
+    "MRNA": "ModernaTX",
     "PFE": "Pfizer",
     "LLY": "Eli Lilly",
     "BNTX": "BioNTech",

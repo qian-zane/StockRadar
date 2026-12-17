@@ -75,7 +75,17 @@ def media():
     if not names:
         return 0
     cursor = e.setting("cursor", 0)
-    t = names[cursor % len(names)]
+    priority = sorted(
+        set(names)
+        & (
+            set(e.setting("custom", []))
+            | {"MRNA", "MU", "NVDA", "AVGO", "GOOG", "MRVL"}
+        )
+    )
+    if priority and cursor % 3 == 2:
+        t = priority[(cursor // 3) % len(priority)]
+    else:
+        t = names[(cursor - cursor // 3) % len(names)]
     e.save("cursor", cursor + 1)
     return collect("Google " + t, partial(s.google, t))
 
@@ -119,7 +129,11 @@ async def worker(name, fn, interval, quiet=False):
                 error=type(exc).__name__,
                 code=getattr(exc, "code", None),
             )
-            delay = min(900, max(15, delay * 2))
+            delay = (
+                interval
+                if name == "Google" and isinstance(exc, ValueError)
+                else min(900, max(15, delay * 2))
+            )
         await asyncio.sleep(delay)
 
 

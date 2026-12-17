@@ -16,7 +16,7 @@ function labels(){
   $('#lang').textContent=tr('中文','English');
   $('#edit').textContent=tr('Watchlist','自选股');
   $('#health').textContent=tr('Source health','数据源状态');
-  $('#note').textContent=tr('Scores reflect headline rules. Verify the original source. Hours follow New York weekdays, excluding no holidays.','评分来自标题规则，请核实原文。时段按纽约工作日划分，未扣除休市日。');
+  $('#note').textContent=tr('Scores reflect headline rules. Verify the original source. Hours follow New York weekdays, without holiday adjustments.','评分来自标题规则，请核实原文。时段按纽约工作日划分，未扣除休市日。');
   form.elements.q.placeholder=tr('Search headlines','搜索标题');
   options('min',[['0',tr('All scores','全部评分')],['65','65+'],['80','80+'],['90','90+']]);
   options('hours',[['0',tr('History','全部历史')],['1','1h'],['24','24h'],['168','7d']]);
