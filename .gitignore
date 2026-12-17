@@ -1,0 +1,11 @@
+.env*
+!.env.example
+data/
+*.sqlite*
+config.json
+seen.json
+__pycache__/
+.venv/
+.DS_Store
+*.log
+*.pem
