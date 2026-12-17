@@ -16,7 +16,7 @@ LOCK = threading.Lock()
 
 def configure():
     if Path(".env").exists():
-        for line in Path(".env").read_text().splitlines():
+        for line in Path(".env").read_text(encoding="utf-8-sig").splitlines():
             if line.strip() and not line.lstrip().startswith("#"):
                 key, value = line.split("=", 1)
                 os.environ.setdefault(key.strip(), value.strip())
@@ -101,11 +101,22 @@ def trials():
 
 
 def cleanup():
+    now = time.time()
+    cutoff = now - e.retention_seconds()
+    expired = "delivery IN ('silent','sent') AND (received<? OR received-lag<?)"
     with e.db() as c:
+        c.execute("BEGIN IMMEDIATE")
+        # Keep only hashes for recurring undated items, avoiding repeat alerts.
         c.execute(
-            "DELETE FROM events WHERE received<? AND delivery IN ('silent','sent')",
-            (time.time() - 86400 * int(os.getenv("RETENTION_DAYS", "30")),),
+            "INSERT OR REPLACE INTO undated_seen SELECT id,? FROM events WHERE lag IS NULL AND "
+            + expired,
+            (now, cutoff, cutoff),
         )
+        removed = c.execute(
+            "DELETE FROM events WHERE " + expired, (cutoff, cutoff)
+        ).rowcount
+        c.execute("DELETE FROM undated_seen WHERE last_seen<?", (cutoff,))
+    return removed
 
 
 async def worker(name, fn, interval, quiet=False):
@@ -177,6 +188,11 @@ async def schedule():
 def query(params):
     where = ["score>=?", "received>=?"]
     values = [int(params.get("min", 0)), float(params.get("since", 0))]
+    live = params.get("live") == "1"
+    if live:
+        # A newly discovered article can be days old. Only rank dated headlines.
+        where[1] = "received-lag BETWEEN ? AND ?"
+        values.append(time.time())
     for field in ("direction", "source"):
         if params.get(field):
             where.append(field + "=?")
@@ -187,6 +203,12 @@ def query(params):
     if params.get("q"):
         where.append("instr(lower(title||' '||translated||' '||zh),lower(?))>0")
         values.append(params["q"][:150])
+    priority = params.get("sort") == "priority"
+    order = "score DESC,received DESC,id" if priority else "received DESC,score DESC,id"
+    if live:
+        order = (
+            "score DESC," if priority else ""
+        ) + "received-lag DESC,received DESC,id"
     offset = max(0, int(params.get("offset", 0)))
     with e.db() as c:
         rows = [
@@ -194,7 +216,7 @@ def query(params):
             for r in c.execute(
                 "SELECT * FROM events WHERE "
                 + " AND ".join(where)
-                + " ORDER BY received DESC,score DESC,id LIMIT 51 OFFSET ?",
+                + f" ORDER BY {order} LIMIT 51 OFFSET ?",
                 values + [offset],
             )
         ]
@@ -213,6 +235,8 @@ def query(params):
         status = STATUS.copy()
     return dict(
         events=rows[:50],
+        live=live,
+        sort="priority" if priority else "recent",
         more=len(rows) > 50,
         status=status,
         watchlist=watch(),
@@ -318,6 +342,9 @@ def main():
     server = ThreadingHTTPServer((os.getenv("BIND", "127.0.0.1"), 8765), Handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     print("StockRadar • http://127.0.0.1:8765", flush=True)
+    if os.getenv("STOCKRADAR_OPEN") == "1":
+        import webbrowser
+        webbrowser.open("http://127.0.0.1:8765/")
     asyncio.run(schedule())
 
 

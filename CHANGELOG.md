@@ -1,5 +1,12 @@
 # Changelog
 
+## 4.0.0-rc.2 · 2026-12-17
+
+* Windows x64 binary and CMD launchers, Windows integration checks and time zone data.
+* Bilingual Chrome translation, priority filters, rotating ticker and unread counts.
+* Default to all stored news. Expire dated records after three days unless overridden.
+* Added private Telegram pairing and SEC configuration.
+
 ## 4.0.0-rc.1 · 2026-12-17
 
 * Replaced V3 per-feed threads with asyncio scheduling and bounded workers.

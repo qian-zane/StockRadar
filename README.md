@@ -6,7 +6,13 @@
 
 A self-hosted US equity news desk for people who want to go straight from a headline to its source. Browse filings, earnings, trial updates and financial news in one searchable timeline. Python 3.11+, SQLite and a browser are enough. No paid API, OpenAI calls, tracking or hosted account required.
 
-![StockRadar dashboard captured in Chrome against a live Docker instance](https://github.com/qian-zane/StockRadar/releases/download/v4.0.0-rc.1/dashboard.png)
+![StockRadar dashboard captured in Chrome against a live Docker instance](https://github.com/qian-zane/StockRadar/releases/download/v4.0.0-rc.2/dashboard.png)
+
+## Windows 10 / 11 x64
+
+Download [StockRadar-Windows-x64.zip](https://github.com/qian-zane/StockRadar/releases/download/v4.0.0-rc.2/StockRadar-Windows-x64.zip), verify SHA256SUMS, extract it and double-click **StockRadar.exe**. Keep the terminal open. The executable is unsigned. To use the source instead, install Python 3.11+ and run **Start.cmd**. It creates a local virtual environment and installs tzdata if needed.
+
+Stop the app before running **Configure.cmd** to pair a dedicated Telegram bot or add a SEC contact. Configuration starts the monitor on completion. The EXE stores data and .env in %LOCALAPPDATA%/StockRadar. The source version uses its project directory. Never share either folder with private data.
 
 ## Quick start
 
@@ -18,9 +24,13 @@ cd StockRadar
 sh start.command
 ```
 
-Open [localhost](http://127.0.0.1:8765). On macOS the launcher opens the browser automatically. Stop with Ctrl+C. Starting from a ZIP works too. On Windows use Python 3.11+, install tzdata if needed, then run `py radar.py`.
+Open [localhost](http://127.0.0.1:8765). On macOS the launcher opens the browser automatically. Stop with Ctrl+C. Starting from a ZIP works too.
 
-Choose **Watchlist** to add symbols. Use an exact ticker, a headline fragment, score, direction, source or a time window to filter stored history. Press Enter to search. Rows link to the original source. Times on the right are local receipt times. The dashboard refreshes every ten seconds when the filters are idle.
+Choose **Watchlist** to add symbols. Use an exact ticker, a headline fragment, score, direction, source or a time window to filter stored history. Press Enter to search. Rows link to the original source. Times on the right are local receipt times. The dashboard refreshes every five seconds when the filters are idle.
+
+## News desk
+
+All stored news appears by default, newest arrivals first. Select a live window for dated releases only. Filter by priority (65+, 80+, 90+) or sort by score. The ticker rotates every seven seconds. Pause or scroll down to hold your place. The local refresh interval is independent of provider polling. In Chinese mode, supported Chrome installations can translate headlines locally after a language download. Original titles remain visible. Browser translations do not change Telegram messages.
 
 ## What is monitored
 
@@ -62,7 +72,7 @@ Edit .env locally, one key=value per line, without shell quotes. Restart after c
 | ALERT_SESSIONS | Comma-separated pre,regular,post,closed. Defaults to all. New York weekdays 04:00 / 09:30 / 16:00 / 20:00. No holiday or early-close calendar |
 | UNIVERSE | all or custom. Custom limits symbol-based queries. Global FDA and CNBC remain active. Restart for custom IR changes |
 | EXTRA_FEEDS | Trusted HTTPS RSS/Atom map, e.g. {"SYMBOL":"https://example.org/news.xml"}. Replace with a real endpoint |
-| MEDIA, RETENTION_DAYS | Google rotation on by default. History defaults to 30 days. Unsent failures persist |
+| MEDIA, RETENTION_DAYS | Google rotation on by default. History defaults to 3 days. Unsent failures persist |
 | TRANSLATE | Set 1 only after installing local Argos Translate with an English to Chinese language pack |
 
 Chinese event labels work offline. For full headline translation use a separate Python environment, install `argostranslate` and the en → zh model via [Argos Translate](https://github.com/argosopentech/argos-translate), then run that environment's Python with radar.py. The base image excludes models. Translation runs asynchronously and may finish after an alert.

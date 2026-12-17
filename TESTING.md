@@ -25,3 +25,7 @@ Docker Compose build, HTTP health, live adapter probe, restart, API read and Chr
 ## Outstanding validation
 
 SEC live access needs an operator contact. Telegram real delivery requires a bot and destination. Neither was configured. Optional Argos translation, multi-day uptime and a persistent cloud deployment were not tested. Run the commands in the README on the intended host. For real alerts compare received minus publication, sent minus received, and the device arrival time separately. A Bot API acknowledgement is not proof of device receipt.
+
+## RC2 checks
+
+The suite now has 20 tests, including retention, priority pagination and live windows. Windows CI runs the source launcher, builds the x64 executable, starts it with an isolated Unicode profile, checks HTTP health, the API, SQLite and dashboard assets. This does not verify SmartScreen, desktop UI behaviour, personal Telegram credentials or individual language packs.

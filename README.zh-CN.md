@@ -4,9 +4,15 @@
 
 在本机查看公司公告、财报、SEC 文件、FDA 消息、临床登记更新和财经新闻。核心程序仅依赖 Python 标准库及系统时区数据，无付费接口，不调用 OpenAI。MIT 许可适用于程序代码，新闻版权归原发布方。
 
-![Docker 实例真实运行截图](https://github.com/qian-zane/StockRadar/releases/download/v4.0.0-rc.1/dashboard.png)
+![Docker 实例真实运行截图](https://github.com/qian-zane/StockRadar/releases/download/v4.0.0-rc.2/dashboard.png)
 
-## 一键启动
+## Windows 10 / 11 64 位（x64）
+
+下载 [StockRadar-Windows-x64.zip](https://github.com/qian-zane/StockRadar/releases/download/v4.0.0-rc.2/StockRadar-Windows-x64.zip)，核对 SHA256SUMS 后解压，双击 **StockRadar.exe**。免装 Python 和 Docker。程序未进行数字签名。也可以下载源码，使用 Python 3.11 以上版本双击 **Start.cmd**，首次启动会在虚拟环境安装所需的时区数据。
+
+配置 Telegram 或 SEC 前请先停止程序，双击 **Configure.cmd**。完成后会启动监控。EXE 版把配置和数据放在 %LOCALAPPDATA%\StockRadar，源码版保存在项目目录。请勿分享 .env 和数据库。
+
+## Mac 与 Linux 一键启动
 
 在已安装 Git 和 Python 3.11 以上版本的 Mac 或 Linux 上执行一次
 
@@ -14,9 +20,13 @@
 git clone https://github.com/qian-zane/StockRadar.git && cd StockRadar && sh start.command
 ```
 
-已下载 ZIP 的用户解压后进入项目目录执行 `sh start.command`。Mac 自动打开[控制台](http://127.0.0.1:8765)，按 Control+C 停止。下次在同一目录执行启动命令即可。Windows 使用 `py radar.py`，缺少时区数据时安装 tzdata。
+已下载 ZIP 的用户解压后进入项目目录执行 `sh start.command`。Mac 自动打开[控制台](http://127.0.0.1:8765)，按 Control+C 停止。下次在同一目录执行启动命令即可。
 
-点右上角「中文」切换语言。点「自选股」输入用空格或逗号分隔的代码，保存后参与轮询。筛选栏支持股票代码、关键词、来源、重要性、方向及时间范围。点击标题打开原文。列表右侧是本机入库时间，下方是原始发布时间。无筛选操作时每 10 秒刷新。
+点右上角「中文」切换语言。点「自选股」输入用空格或逗号分隔的代码，保存后参与轮询。筛选栏支持股票代码、关键词、来源、重要性、方向及时间范围。点击标题打开原文。列表右侧是本机入库时间，下方是原始发布时间。无筛选操作时每 5 秒刷新。
+
+默认显示全部保留的新闻，最新入库的排在前面。可选按发布时间筛选，或按重要程度排序。首页快讯每 7 秒轮换，可暂停、查看未读。分数分为重大（90+）、重要（80+）、关注（65+）和一般。支持本地翻译的 Chrome 可在中文界面下载语言包，启用中英标题对照。网页翻译不影响 Telegram 消息。
+
+Mac 解压后可在目录里运行 `sh connect.command` 配置 Telegram 和 SEC。普通启动用 `sh start.command`。部署到已有 Docker 的新 Linux 主机可用 `bash deploy.command`，只向可信主机传输配置。
 
 ## 覆盖范围和延迟
 
@@ -39,7 +49,7 @@ git clone https://github.com/qian-zane/StockRadar.git && cd StockRadar && sh sta
 | ALERT_SESSIONS | 默认 pre,regular,post,closed 全开。按纽约工作日 04:00、09:30、16:00、20:00 切分，未处理交易所假期和提前收盘 |
 | UNIVERSE | custom 仅轮询自选代码，FDA、CNBC 仍是全局源。更改专属 IR 名单需重启 |
 | MEDIA | 设为 0 可关闭向 Google 发送股票查询 |
-| RETENTION_DAYS | 默认 30 天，未成功投递的队列记录保留 |
+| RETENTION_DAYS | 默认 3 天，未成功投递的队列记录保留 |
 | TRANSLATE | 默认 0。中文事件标签开箱可用，整句翻译需要另装本地模型 |
 
 完整标题翻译可在独立 Python 环境安装 argostranslate 及 [Argos 英译中模型](https://github.com/argosopentech/argos-translate)，设置 TRANSLATE=1 后用该环境运行 radar.py。基础镜像不含模型。翻译异步执行，消息可能先于译文发出。

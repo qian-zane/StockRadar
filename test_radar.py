@@ -149,3 +149,62 @@ class TestRadar(unittest.TestCase):
             "<table><tr><th>Company</th><th>Ticker</th></tr><tr><td>X</td><td>BRK.B</td></tr></table>"
         )
         self.assertEqual(p.values, {"BRK-B"})
+
+    def test_priority_across_pages(self):
+        e.ingest(
+            "news",
+            [("MU", "FDA approves treatment", "https://example.org/important", "")],
+        )
+        e.ingest(
+            "news",
+            [
+                ("MU", f"Market update for company {i}", f"https://example.org/{i}", "")
+                for i in range(55)
+            ],
+        )
+        self.assertEqual(r.query({})["events"][0]["score"], 30)
+        self.assertEqual(r.query({"sort": "priority"})["events"][0]["score"], 95)
+        self.assertEqual(len(r.query({"min": "90"})["events"]), 1)
+
+    def test_live_window_preserves_history(self):
+        now = e.time.time()
+        e.ingest("X", [item(i) for i in range(5)])
+        with e.db() as c:
+            for i, age in enumerate([60, 3601, 0, -60, None]):
+                c.execute(
+                    "UPDATE events SET received=?,lag=? WHERE url=?",
+                    (now, age, item(i)[2]),
+                )
+        rows = r.query({"live": "1", "since": now - 3600})["events"]
+        self.assertEqual([x["lag"] for x in rows], [0, 60])
+        self.assertEqual(len(r.query({})["events"]), 5)
+        self.assertEqual(len(r.query({"live": "1", "since": now - 30})["events"]), 1)
+
+    def test_live_sort_priority(self):
+        e.ingest("X", [item(1), item(2)])
+        with e.db() as c:
+            c.execute("UPDATE events SET lag=40,score=30")
+            c.execute("UPDATE events SET lag=70,score=95 WHERE url=?", (item(2)[2],))
+        self.assertEqual(r.query({"live": "1"})["events"][0]["score"], 30)
+        self.assertEqual(
+            r.query({"live": "1", "sort": "priority"})["events"][0]["score"], 95
+        )
+
+    def test_retention(self):
+        os.environ["RETENTION_DAYS"] = "3"
+        e.ingest("IR", [item(i) for i in range(6)])
+        with e.db() as c:
+            for i, status in enumerate(["silent", "sent", "queued", "failed"]):
+                c.execute(
+                    "UPDATE events SET delivery=?, received=received-259201 WHERE url=?",
+                    (status, item(i)[2]),
+                )
+            c.execute("UPDATE events SET lag=260000 WHERE url=?", (item(4)[2],))
+        self.assertEqual(r.cleanup(), 3)
+        self.assertEqual(r.cleanup(), 0)
+        self.assertEqual(e.ingest("IR", [item(0), item(1)]), 0)
+        self.assertEqual(e.ingest("IR", [(*item(7)[:3], "2020-02-01T00:00:00Z")]), 0)
+        self.assertEqual(len(r.query({})["events"]), 3)
+        os.environ["RETENTION_DAYS"] = "0"
+        with self.assertRaises(ValueError):
+            r.cleanup()

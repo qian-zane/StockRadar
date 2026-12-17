@@ -93,6 +93,7 @@ def init():
         c.executescript(
             """
         PRAGMA journal_mode=WAL;
+        CREATE TABLE IF NOT EXISTS undated_seen(id TEXT PRIMARY KEY, last_seen REAL);
         CREATE TABLE IF NOT EXISTS events(
         id TEXT PRIMARY KEY,ticker TEXT,title TEXT,url TEXT,published TEXT,source TEXT,
         score INTEGER,en TEXT,zh TEXT,direction TEXT,received REAL,lag REAL,
@@ -140,8 +141,16 @@ def enabled():
     return bool(os.getenv("TELEGRAM_TOKEN") and os.getenv("TELEGRAM_CHAT_ID"))
 
 
+def retention_seconds():
+    days = int(os.getenv("RETENTION_DAYS", "3"))
+    if days < 1:
+        raise ValueError("RETENTION_DAYS must be positive")
+    return days * 86400
+
+
 def ingest(source, items):
     now = time.time()
+    cutoff = now - retention_seconds()
     notify = session(now) in os.getenv(
         "ALERT_SESSIONS", "pre,regular,post,closed"
     ).split(",")
@@ -156,11 +165,20 @@ def ingest(source, items):
                 continue
             n, en, zh, d = score(title)
             stamp = s.timestamp(date)
-            lag = now - stamp if stamp else None
+            if stamp is not None and stamp < cutoff:
+                continue
+            lag = now - stamp if stamp is not None else None
             # Filings and registry revisions need distinct accession / update identities.
             primary = source == "SEC" or source.startswith("Trial ")
             key = url.split("#")[0] + (date if source.startswith("Trial ") else "")
             ident = hashlib.sha256(key.encode()).hexdigest()
+            if (
+                lag is None
+                and c.execute(
+                    "UPDATE undated_seen SET last_seen=? WHERE id=?", (now, ident)
+                ).rowcount
+            ):
+                continue
             fp = (
                 ident
                 if primary
