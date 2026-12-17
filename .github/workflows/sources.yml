@@ -1,0 +1,14 @@
+name: Source diagnostics
+on:
+  workflow_dispatch:
+  push:
+    paths: ['sources.py', 'probe.py', '.github/workflows/sources.yml']
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 probe.py
